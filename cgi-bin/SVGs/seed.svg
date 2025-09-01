@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+
+   width="200mm"
+
+   height="200mm"
+
+   viewBox="0 0 200 200"
+
+   version="1.1"
+
+   id="svg1"
+
+   inkscape:version="1.4.2 (ebf0e940, 2025-05-08)"
+
+   sodipodi:docname="seed.svg"
+
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+
+   xmlns="http://www.w3.org/2000/svg"
+
+   xmlns:svg="http://www.w3.org/2000/svg">
+
+  <sodipodi:namedview
+
+     id="namedview1"
+
+     pagecolor="#ffffff"
+
+     bordercolor="#999999"
+
+     borderopacity="1"
+
+     inkscape:showpageshadow="2"
+
+     inkscape:pageopacity="0"
+
+     inkscape:pagecheckerboard="0"
+
+     inkscape:deskcolor="#d1d1d1"
+
+     inkscape:document-units="mm"
+
+     inkscape:zoom="0.88972439"
+
+     inkscape:cx="385.51264"
+
+     inkscape:cy="326.50561"
+
+     inkscape:window-width="888"
+
+     inkscape:window-height="900"
+
+     inkscape:window-x="0"
+
+     inkscape:window-y="0"
+
+     inkscape:window-maximized="0"
+
+     inkscape:current-layer="layer1" />
+
+  <defs
+
+     id="defs1" />
+
+  <g
+
+     inkscape:label="Layer 1"
+
+     inkscape:groupmode="layer"
+
+     id="layer1">
+
+    <path
+
+       style="fill:#D9D9D9;stroke:none;"
+
+       d="m 68.9621,142.31884 c 0,0 34.8191,12.16978 54.08792,0.33805 19.26882,-11.83173 22.31127,-62.877206 22.31127,-62.877206 0,0 -10.47954,-47.66498 -14.53613,-47.326933 -4.0566,0.338051 -12.84588,32.452755 -12.84588,37.185447 0,4.732694 -6.76099,32.452752 -9.46539,32.790802 -2.70439,0.33805 -28.058108,-1.69025 -29.072256,0.6761 -1.014148,2.36635 -48.00303,5.74684 -10.479534,39.21374 z"
+
+       id="generic" />
+
+    <path
+
+       style="fill:#000000;fill-opacity:0.208494;stroke-width:0.264583"
+
+       d="m 75.38504,144.00909 c 0,0 60.17281,-0.33805 62.87721,-52.735723 2.70439,-52.397673 0,-0.33805 0,-0.33805 0,0 4.73269,-5.070742 5.40879,-0.676098 0.6761,4.394642 -7.43709,40.903991 -12.84588,45.636681 -5.40879,4.73269 -15.21223,11.49368 -28.05811,12.16978 -12.845881,0.6761 -27.38201,-4.05659 -27.38201,-4.05659 z"
+
+       id="path2" />
+
+  </g>
+
+</svg>

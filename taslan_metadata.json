@@ -1,0 +1,17 @@
+{
+  "dataset_name": "Tasmannia lanceolata RNA-seq",
+  "samples": [
+    { "id": "FF_final_Aligned", "tissue": "Female flower",  "color": "#d73027" },
+    { "id": "GS_final_Aligned", "tissue": "Green seed",     "color": "#1a9850" },
+    { "id": "MB_final_Aligned", "tissue": "Mature berry",   "color": "#2b83ba" },
+    { "id": "MF_final_Aligned", "tissue": "Male flower",    "color": "#f46d43" },
+    { "id": "ML_final_Aligned", "tissue": "Mature leaf",    "color": "#66bd63" },
+    { "id": "MS_final_Aligned", "tissue": "Mature seed",    "color": "#3288bd" },
+    { "id": "OB_final_Aligned", "tissue": "Old berry",      "color": "#e08214" },
+    { "id": "OL_final_Aligned", "tissue": "Old leaf",       "color": "#a6d96a" },
+    { "id": "OS_final_Aligned", "tissue": "Old seed",       "color": "#5ab4ac" },
+    { "id": "RL_final_Aligned", "tissue": "Red leaf",       "color": "#b2182b" },
+    { "id": "RT_final_Aligned", "tissue": "Root",           "color": "#8c510a" },
+    { "id": "YL_final_Aligned", "tissue": "Yellow leaf",    "color": "#fee08b" }
+  ]
+}

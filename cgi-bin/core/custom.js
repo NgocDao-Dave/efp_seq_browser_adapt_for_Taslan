@@ -6,11 +6,88 @@
 /** Current version of eFP-Seq Browser with the following format: [v-version][version number: #.#.#][-][p-public OR d-dev][year - 4 digits][month - 2 digits][day - 2 digits] */
 const version = "v1.4.0-p20240930";
 
-// The following variables are purely meant for local development and testing purposes
-/** If the current environment is a developer environment */
-const isDevEnv = window.location.href.includes("localhost:3030");
-/** The base URL for the backend server */
-const BE_URL = isDevEnv ? "http://localhost:3040" : ".";
+/* ── dev/prod detection ─────────────────────────────── */
+const isDevEnv = window.location.hostname === "localhost";      // true for 13030
+const DEV_BACKEND_PORT = "13040";                               // ssh tunnel target
+const BE_URL = isDevEnv ? `http://${window.location.hostname}:${DEV_BACKEND_PORT}` : ".";
+const TASLAN_GENE_API = `${BE_URL}/cgi-bin/get_gene_structures_taslan.cgi`;
+/* JBrowse base */
+const JBROWSE_BASE =
+  localStorage.getItem("jbrowseBase") ||
+  (isDevEnv ? "http://localhost:18081" : `http://${window.location.hostname}:18081`);
+
+// From config.json
+const TASLAN_ASSEMBLY = "Taslan";
+const TASLAN_GENE_TRACK_ID = "Taslan_genome_annotation.gff";
+const JBROWSE_FLANK = 2000;
+
+/* ─────────── helper ─────────────────────────────────────────────── */
+
+/* Build a JBrowse URL to the current locus window */
+function jbrowseUrl({ chrom, start, end }) {
+  // clean numbers (remove commas if present)
+  let s = parseInt(String(start).replace(/,/g, ""), 10) || 1;
+  let e = parseInt(String(end).replace(/,/g, ""), 10) || s;
+
+  // extend region by fixed flank
+  s = Math.max(1, s - JBROWSE_FLANK);
+  e = e + JBROWSE_FLANK;
+
+  const loc = `${chrom}:${s}..${e}`;
+
+  const params = new URLSearchParams({
+    assembly: TASLAN_ASSEMBLY,
+    loc,
+    tracks: TASLAN_GENE_TRACK_ID,
+    highlight: `${chrom}:${start}..${end}`, // exact gene highlighted
+  });
+
+  return `${JBROWSE_BASE}/?${params.toString()}`;
+}
+
+
+
+
+/* Insert/refresh the big “current gene” banner above the table */
+function insertLocusBanner() {
+  if (!window.chrom || !locus_start || !locus_end || !locus) return;
+
+  const table = document.getElementById("theTable");
+  if (!table) return;
+
+  // Make or reuse a container *before* the table
+  let box = document.getElementById("locusBannerBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "locusBannerBox";
+    // insert before the table
+    table.parentNode.insertBefore(box, table);
+  }
+
+  const bpLen = (Number(locus_end) - Number(locus_start) + 1).toLocaleString();
+  const jb = jbrowseUrl({ chrom: window.chrom, start: locus_start, end: locus_end });
+
+  box.innerHTML = `
+    <div style="background:#f5f7ff;border:1px solid #D3D3D3;padding:10px 12px;margin:0 0 8px 0;">
+      <span style="font-weight:600;font-size:18px;margin-right:12px;">${locus}</span>
+      <span style="color:#555;">${window.chrom}:${Number(locus_start).toLocaleString()}..${Number(locus_end).toLocaleString()} (${bpLen} bp)</span>
+      <a href="${jb}" target="_blank" rel="noopener" style="margin-left:16px;text-decoration:none;">Open in JBrowse ↗</a>
+    </div>`;
+}
+
+
+/**
+ * Return the correct gene-structure endpoint for a given locus.
+ * – “AT…”  → Arabidopsis CGI
+ * – “gene_####” (Taslan) → local Taslan CGI
+ */
+
+function geneApiFor(locus) {
+  return locus.toUpperCase().startsWith("AT")
+    ? `${BE_URL}/cgi-bin/get_gene_structures.cgi`
+    : TASLAN_GENE_API;
+}
+
 
 /** Selected RPKM mode */
 let colouring_mode = "abs";
@@ -60,7 +137,7 @@ let svg_colouring_element = null;
 let gene_structure_colouring_element = null;
 
 /** Used to create location for uploaded XML, client side */
-let base_src = "cgi-bin/data/bamdata_araport11.xml";
+let base_src = "cgi-bin/data/taslan.xml";
 let upload_src = "";
 /* Used for resetting dataset_dictionary */
 const base_dataset_dictionary = {
@@ -68,6 +145,7 @@ const base_dataset_dictionary = {
 	"Developmental transcriptome - Klepikova et al": "cgi-bin/data/bamdata_Developmental_transcriptome.xml",
 	"Guard Cell Drought": "cgi-bin/data/guard_cell_drought.xml",
 	Pollen: "cgi-bin/data/pollen.xml",
+	"Tasmannia lanceolata RNA-seq": "cgi-bin/data/taslan.xml"
 };
 let dataset_dictionary = base_dataset_dictionary;
 let loadNewDataset = false;
@@ -508,9 +586,13 @@ function colour_svgs_now() {
  * Re-read the value from the input box
  */
 function get_input_values() {
-	// Clean locus input
-	locus = document.getElementById("locus").value;
-	locus = locus.trim().toUpperCase();
+	
+	locus = document.getElementById("locus").value.trim();
+	if (!locus.toUpperCase().startsWith("AT")) {      
+	    locus = locus.toLowerCase();
+	} else {
+	    locus = locus.toUpperCase();
+	}
 
 	yscale_input = document.getElementById("yscale_input").value;
 
@@ -547,89 +629,80 @@ function update_all_images(status) {
  * Updates the radio button <DIV> with new variants images.
  */
 async function variants_radio_options(status) {
-	get_input_values();
+  try {
+    get_input_values();
 
-	fetch(`${BE_URL}/cgi-bin/get_gene_structures.cgi?locus=${locus}`)
-		.then(async (response) => {
-			const gene_res = await response.json();
+    const res = await fetch(`${geneApiFor(locus)}?locus=${encodeURIComponent(locus)}`);
+    const gene_res = await res.json();
 
-			// Update locus_start and locus_end
-			locus_start = gene_res["locus_start"];
-			locus_end = gene_res["locus_end"];
-			splice_variants = JSON.stringify(gene_res["splice_variants"]);
-			populate_table(status);
-			populate_efp_modal(status);
+    // ----- locus window & splice variants -----
+    locus_start = gene_res.locus_start;
+    locus_end   = gene_res.locus_end;
+    window.chrom = locus.toUpperCase().startsWith("AT") ? locus.charAt(2) : gene_res.chrom;
+    if (!window.chrom) console.error("No chrom from gene_res for non-AT locus!");
+    splice_variants = JSON.stringify(gene_res.splice_variants || []);
 
-			// Remove existing variant images.
-			const variants_div = document.getElementById("variants_div");
-			if (variants_div?.firstChild) {
-				while (variants_div.firstChild) {
-					variants_div.removeChild(variants_div.firstChild);
-				}
-			}
-			$("#variant_select").ddslick("destroy");
+    // ----- build the variants UI FIRST (before populate_table) -----
+    const variantsDiv = document.getElementById("variants_div");
+    if (variantsDiv) variantsDiv.innerHTML = "";
+    try { if ($.fn?.ddslick) $("#variant_select").ddslick("destroy"); } catch (_) {}
 
-			let append_str = '<select id="variant_select">';
-			if (gene_res["variant_count"] && parseInt(gene_res["variant_count"]) > 0) {
-				for (let i = 0; i < parseInt(gene_res["variant_count"]); i++) {
-					if (gene_res["splice_variants"]?.[i]?.["gene_structure"]) {
-						// retrieve the base64 and create the element to insert
-						append_str += '<option value="' + i + '"';
-						append_str +=
-							' data-imagesrc="data:image/png;base64,' +
-							gene_res["splice_variants"][i]["gene_structure"] +
-							'" style="max-width:none;"></option>';
-						// Append the element to the div
-					}
-				}
-			} else {
-				// retrieve the base64 and create the element to insert
-				append_str += '<option value="' + i + '"';
-				append_str += ' data-imagesrc="' + img_gene_struct_error + '" style="max-width:none;"></option>';
-				// Append the element to the div
-			}
+    let html = '<select id="variant_select">';
+    const vcount = parseInt(gene_res.variant_count || 0, 10);
+    if (vcount > 0) {
+      for (let i = 0; i < vcount; i++) {
+        const img = gene_res.splice_variants?.[i]?.gene_structure
+          ? `data:image/png;base64,${gene_res.splice_variants[i].gene_structure}`
+          : img_gene_struct_error;
+        html += `<option value="${i}" data-imagesrc="${img}">Variant ${i + 1}</option>`;
+      }
+    } else {
+      html += `<option value="0" data-imagesrc="${img_gene_struct_error}">Variant 1</option>`;
+    }
+    html += "</select>";
+    if (variantsDiv) variantsDiv.insertAdjacentHTML("beforeend", html);
 
-			if (gene_res["splice_variants"]?.[0]?.["gene_structure"]) {
-				img_gene_struct_1 = "data:image/png;base64," + gene_res["splice_variants"][0]["gene_structure"];
+    // Primary gene-structure image (safe default)
+    const firstImg = gene_res.splice_variants?.[0]?.gene_structure
+      ? `data:image/png;base64,${gene_res.splice_variants[0].gene_structure}`
+      : img_gene_struct_error;
+    img_gene_struct_1 = firstImg;
+    for (const el of document.getElementsByClassName("gene_structure_img")) {
+      el.src = firstImg;
+    }
 
-				const all_gene_structure_imgs = document.getElementsByClassName("gene_structure_img");
-				for (const element of all_gene_structure_imgs) {
-					element.src = "data:image/png;base64," + gene_res["splice_variants"][0]["gene_structure"];
-				}
-			} else {
-				img_gene_struct_1 = img_gene_struct_error;
+    // Initialize ddSlick (no Materialize select here)
+    if (document.getElementById("variant_select")) {
+      try { $("#variant_select").ddslick("destroy"); } catch (_) {}
+      $("#variant_select").ddslick({
+		   width: "100%",
+		   onSelected: () => gene_structure_radio_on_change(),
+		 });
+		 // ensure an initial selection exists and values propagate
+		 variant_selected = 0;
+		 variantPosition = 0;
+		 gene_structure_radio_on_change();
+    }
 
-				const all_gene_structure_imgs = document.getElementsByClassName("gene_structure_img");
-				for (const element of all_gene_structure_imgs) {
-					element.src = "data:image/png;base64," + gene_res["splice_variants"][0]["gene_structure"];
-				}
-			}
+    // ----- now build the main table & modal -----
+    populate_table(status);
+    populate_efp_modal(status);
 
-			$("input[type=radio][name=radio_group]").change(function () {
-				// Bind an event listener..
-				gene_structure_radio_on_change();
-			});
+    // Add the big banner row once the header exists
+    setTimeout(insertLocusBanner, 0);
 
-			append_str += "</select></div>";
+    // Bind/change handler for radio group
+    $("input[type=radio][name=radio_group]")
+      .off("change.variants")
+      .on("change.variants", gene_structure_radio_on_change);
 
-			$("#variants_div").append(append_str);
-			if (document.getElementById("variant_select")) {
-				$("#variant_select").ddslick({
-					width: "100%",
-					onSelected: function () {
-						gene_structure_radio_on_change();
-					},
-				});
-			}
-
-			document.getElementById("landing").setAttribute("hidden", "true");
-			$("#theTable").trigger("update");
-		})
-		.catch((error) => {
-			displayError("ERROR processing and getting gene structures!");
-			generateToastNotification(`Error processing gene structures: ${error.message}`, "ERROR");
-			console.error(`Error processing gene structures: ${error.message}`);
-		});
+    document.getElementById("landing")?.setAttribute("hidden", "true");
+    $("#theTable").trigger("update");
+  } catch (error) {
+    displayError("ERROR processing and getting gene structures!");
+    generateToastNotification(`Error processing gene structures: ${error.message}`, "ERROR");
+    console.error("Error processing gene structures:", error);
+  }
 }
 
 /**
@@ -698,32 +771,25 @@ function gene_structure_radio_on_change() {
 		// update all rpb and rpkm values
 		// Go through the exp_info array and make changes
 		for (let i = 0; i < exp_info.length; i++) {
-			let itLocus = exp_info[i][0].split("_")[0];
-			/** Update variant image: */
-			let geneStructureImg = document.getElementById(itLocus + "_gene_structure_img");
-			geneStructureImg.src = variant_img;
+			let svgId = exp_info[i][0];  // e.g., "FF_final_Aligned_svg"
+		  let itLocus = svgId.replace("_svg", "");  // Full SRA: "FF_final_Aligned"
+		  /** Update variant image: */
+		  let geneStructureImg = document.getElementById(itLocus + "_gene_structure_img");
+		  if (geneStructureImg) {  // Guard null
+		    geneStructureImg.src = variant_img;
+		  } else {
+		    console.warn("Gene structure img not found for locus: " + itLocus);
+		  }
 			/** Update rpb values: */
-			let rpbValue = sraDict[itLocus]["r"][variant_selected].toFixed(2);
+			let rpbValue = (sraDict[itLocus] && sraDict[itLocus]["r"] && sraDict[itLocus]["r"][variant_selected]) ? sraDict[itLocus]["r"][variant_selected].toFixed(2) : "N/A";
 			document.getElementById(itLocus + "_rpb").innerHTML = rpbValue;
-			if (!sraDict[exp_info[i][0].split("_svg")[0]]) {
-				sraDict[exp_info[i][0].split("_svg")[0]] = {};
+			if (!sraDict[itLocus]) {  // Use full itLocus
+					sraDict[itLocus] = {};
 			}
-			sraDict[exp_info[i][0].split("_svg")[0]]["rpb"] = rpbValue;
+			sraDict[itLocus]["rpb"] = rpbValue;
+
 			/** Update RPKM values: */
-			let rpkmValue;
-			if (sraDict[itLocus]["RPKM"] && sraDict[itLocus]["RPKM"][variant_selected]) {
-				rpkmValue = sraDict[itLocus]["RPKM"][variant_selected].toFixed(2);
-			} else {
-				if (sraDict[itLocus]["RPKM"]) {
-					logError("Unable to retrieve RPKM values at: [variant_selected] for " + itLocus);
-				} else if (sraDict[itLocus]) {
-					logError('Unable to retrieve RPKM values at: ["RPKM"] for ' + itLocus);
-				} else if (sraDict) {
-					logError("Unable to retrieve RPKM values at: SRA within sraDict");
-				} else {
-					logError("Unable to retrieve RPKM values at: sraDict unreachable");
-				}
-			}
+			let rpkmValue = (sraDict[itLocus] && sraDict[itLocus]["RPKM"] && sraDict[itLocus]["RPKM"][variant_selected]) ? sraDict[itLocus]["RPKM"][variant_selected].toFixed(2) : "N/A";
 			document.getElementById(itLocus + "_rpkm").innerHTML = rpkmValue;
 			whichAbsOrRel(true, i);
 		}
@@ -783,16 +849,12 @@ function absOrRel(expInfoPos = 0) {
 			expInfo[3] = -999999;
 		}
 
-		let useRPKM = "";
-		if (variant_selected && sraDict[currentSRA]["RPKM"] && sraDict[currentSRA]["RPKM"][variant_selected]) {
-			let rpkmValue = sraDict[currentSRA]["RPKM"][variant_selected].toFixed(2);
-			document.getElementById(expInfo[0].split("_svg")[0] + "_rpkm").innerHTML = rpkmValue;
-			useRPKM = rpkmValue;
-		} else {
-			let rpkmValue = 0;
-			document.getElementById(expInfo[0].split("_svg")[0] + "_rpkm").innerHTML = rpkmValue;
-			useRPKM = rpkmValue;
-		}
+		const idx = Number.isInteger(Number(variantPosition)) ? Number(variantPosition) : 0;
+    const v = sraDict[currentSRA]["RPKM"]?.[idx];
+    const rpkmValue = (v != null) ? Number(v).toFixed(2) : "0";
+    document.getElementById(expInfo[0].split("_svg")[0] + "_rpkm").innerHTML = rpkmValue;
+    const useRPKM = (v != null) ? Number(v) : 0;
+
 		colour_part_by_id(currentSRA + "_svg", sraDict[currentSRA]["svg_part"], useRPKM, colouring_mode); // index 3 = absolute fpkm
 	}
 }
@@ -885,23 +947,24 @@ function rnaseq_images(status) {
 			}
 
 			data = {
-				status: status,
-				numberofreads: sraDict[sraList[i]]["numberofreads"],
-				hexcodecolour: sraDict[sraList[i]]["hexColourCode"],
-				remoteDrive: match_drive,
-				bamType: sraDict[sraList[i]]["bam_type"],
-				filename: sraDict[sraList[i]]["filenameIn"],
-				tissue: tissueWebservice,
-				record: sraRecordNumber,
-				locus: locus,
-				variant: 1,
-				start: locus_start,
-				end: locus_end,
-				yscale: yscale_input,
-				cachedDatapoints: publicData,
-				struct: splice_variants,
-				dumpMethod: dumpMethod,
-			};
+		    status: status,
+		    numberofreads: sraDict[sraList[i]]["numberofreads"],
+		    hexcodecolour: sraDict[sraList[i]]["hexColourCode"],
+		    remoteDrive: match_drive,
+		    bamType: sraDict[sraList[i]]["bam_type"],
+		    filename: sraDict[sraList[i]]["filenameIn"],
+		    tissue: tissueWebservice,
+		    record: sraRecordNumber,
+		    locus: locus,
+		    variant: 1,
+		    chromosome: window.chrom || (locus.toUpperCase().startsWith('AT') ? locus.charAt(2) : 'ptg000001l'),  // Fallback to 'ptg000001l' for Taslan
+		    start: locus_start,
+		    end: locus_end,
+		    yscale: yscale_input,
+		    cachedDatapoints: publicData,
+		    struct: splice_variants,
+		    dumpMethod: dumpMethod,
+		};
 
 			$.ajax({
 				method: "POST",
@@ -1210,9 +1273,6 @@ function rnaseq_images(status) {
 
 						if (responseRecord && document.getElementById(responseRecord + "_rpb")) {
 							document.getElementById(responseRecord + "_rpb").innerHTML = null;
-							if (!sraDict[responseRecord]) {
-								sraDict[responseRecord] = {};
-							}
 							sraDict[responseRecord]["rpb"] = null;
 						}
 
@@ -1243,8 +1303,9 @@ function rnaseq_images(status) {
 								base_src,
 						);
 					} else {
-						console.log("Error!", response_rnaseq, data);
-					}
+						console.error("RNA-Seq failed for " + record + ": " + (response_rnaseq["result"] || "Unknown error"));
+  					document.getElementById(responseRecord + "_rnaseq_img").src = img_gene_struct_error; // Use error img
+  				}
 
 					if (rpkmCount == count_bam_entries_in_xml) {
 						colour_svgs_now();
@@ -1268,11 +1329,11 @@ function rnaseq_images(status) {
 					toggleResponsiveTable();
 				},
 				error: function (xhr, status, error) {
-					generateToastNotification(
-						`Error getting RNA-Seq map coverage for ${data.record} - ${error.message}`,
-						"ERROR",
-					);
-					console.error("Error getting RNA-Seq map coverage!", xhr, status, error);
+				    generateToastNotification(
+				        `Error getting RNA-Seq map coverage for ${data.record} - ${error.message}`,
+				        "ERROR",
+				    );
+				    console.error("Error getting RNA-Seq map coverage! Raw response:", xhr.responseText, xhr, status, error);  // Add Raw response
 				},
 			});
 		}
@@ -1297,7 +1358,7 @@ function findUnusedRecordDisplayName(recordID = "unknown", listCheckAgainst = sr
 			return newName;
 		}
 	} else {
-		listCheckAgainst = [];
+		listCheckAgainst = []
 
 		findUnusedRecordDisplayName(recordID, listCheckAgainst);
 	}
@@ -1309,9 +1370,6 @@ function findUnusedRecordDisplayName(recordID = "unknown", listCheckAgainst = sr
  */
 function updateRPKMAbsoluteMax(RPKMCheckAgainst) {
 	let currentRPKMAbsMax = parseInt(document.getElementById("rpkm_scale_input").value);
-	if (currentRPKMAbsMax === 1000) {
-		currentRPKMAbsMax = 1;
-	}
 
 	let newRPKMValue = parseInt(RPKMCheckAgainst);
 	if (newRPKMValue > currentRPKMAbsMax) {
@@ -1519,15 +1577,24 @@ const svgAgainstData = {
  * @param {Bool} returnName True = return human readable name, false = return subunit
  * @return {String} subunit - The SVG tissue corrected subunit if an error occurred, input if not
  */
+
 function checkAgainstSVG(svg, subunit, returnName = false) {
-	/** SVG file name */
-	let svgName = svg.split(".")[0];
+	/* SVG file name */
+	let svgName = svg.split(".")[0].replace("cgi-bin/img/", "");  // Clean for Taslan
 
-	let toReturn = returnName ? svgAgainstData[svgName]["name"] : subunit;
+	let toReturn;
+	if (returnName) {
+		if (svgAgainstData[svgName]) {
+			toReturn = svgAgainstData[svgName]["name"];
+		} else {
+			return "Unknown Tissue";  // Remove console.warn for clean console
+		}
+	} else {
+		toReturn = subunit;
+	}
 
-	// Get subunit name
+	// Get subunit name (unchanged)
 	if (svgAgainstData[svgName] && !returnName) {
-		// If there is a list of subunits, check if it contains the given subunit and what subunit name should be used
 		if (svgAgainstData[svgName]["subunit"]) {
 			if (!svgAgainstData[svgName]["subunit"].includes(subunit)) {
 				if (svgAgainstData[svgName]["subunit_name"]) {
@@ -1603,6 +1670,7 @@ function populate_table(status) {
 		"</tr></thead>" +
 		'<tbody id="data_table_body"></tbody>';
 	$("#theTable").append(tableHeader);
+	insertLocusBanner();
 	// Create compare table header:
 	let compareHeader =
 		"<thead><tr>" +
@@ -1642,6 +1710,7 @@ function populate_table(status) {
 
 			iteration_num = 1;
 			let $title = $(xml_res).find("file");
+			console.log("XML loaded successfully, file count: " + $title.length);
 			$title.each(function () {
 				// Iterate over each sub-tag inside the <file> tag.
 				// Extract information
@@ -1677,9 +1746,11 @@ function populate_table(status) {
 				/** SVG */
 				let svg = $(this).attr("svgname");
 				sraDict[experimentno]["svg"] = svg;
-				let svg_part = $(this).attr("svg_subunit");
+
+				let svg_part = $(this).attr("svg_subunit") || "all";  // default
 				svg_part = checkAgainstSVG(svg, svg_part);
-				sraDict[experimentno]["svg_part"] = svg_part;
+				sraDict[experimentno]["svg_part"] = svg_part || "all";
+
 				if (tissueSRADic[checkAgainstSVG(svg, svg_part, true)]) {
 					tissueSRADic[checkAgainstSVG(svg, svg_part, true)].push(experimentno);
 				} else {
@@ -1857,17 +1928,20 @@ function populate_table(status) {
 					'<div id="' +
 					experimentno +
 					'_svg" name="' +
-					svg.substring(0, svg.length - 4).slice(4) +
+					svg.replace(".svg", "").replace("cgi-bin/img/", "") +  // Clean name: "blank_tissue"
 					'_tissue" tag=' +
 					svg_part +
 					'_subtissue" width="75" height="75" style="width: 75px; height: 75px; max-width: 75px; max-height: 75px;">' +
-					document.getElementById(svg.substring(4).replace(".svg", "_svg")).innerHTML +
+					(document.getElementById((svg||"")
+					  .split("/").pop()               // basename
+					  .replace(/^ath-/, "")           // drop 'ath-' prefix in filename
+					  .replace(".svg", "_svg"))?.innerHTML || "") +  // Safe null check, fallback empty
 					"</div>" +
 					'<div class="mdl-tooltip" for="' +
 					experimentno +
 					"_svg" +
 					'">' +
-					svg.substring(4).replace(".svg", "") +
+					svg.replace("cgi-bin/img/", "").replace(".svg", "") +  // Clean tooltip: "blank"
 					"</div></td>\n";
 
 				// Append abs/rel RPKM
@@ -1971,6 +2045,7 @@ function populate_table(status) {
 
 				// Append the <tr> to the table
 				$("#theTable").append(append_str);
+				console.log("Added row for SRA: " + experimentno);
 
 				/** Check to see if compare column missing classname */
 				let compareColumn = document.getElementsByClassName("fltrow")[0]["childNodes"][6];
@@ -2109,28 +2184,36 @@ function populate_table(status) {
  * Create the gene variants dropdown option's container
  */
 function createVariantDiv() {
-	if (
-		gene_structure_colouring_element == null &&
-		document.getElementById("flt1_theTable") &&
-		document.getElementById("flt1_theTable").parentElement
-	) {
-		gene_structure_colouring_element = document.getElementById("flt1_theTable").parentElement;
-	}
-	gene_structure_colouring_element.innerHTML = "";
+  // Wait until the filter row is available
+  const fltRow = document.getElementsByClassName("fltrow")[0];
+  if (!fltRow || !fltRow.childNodes || !fltRow.childNodes[1]) {
+    // Try again shortly; this avoids null innerHTML exceptions
+    setTimeout(createVariantDiv, 100);
+    return;
+  }
 
-	$("#variant_select").ddslick("destroy");
-	document.getElementsByClassName("fltrow")[0]["childNodes"][1].innerHTML = "";
-	variantdiv_str = '<div id="variants_div">';
-	variantdiv_str += "</div>";
-	document.getElementsByClassName("fltrow")[0]["childNodes"][1].innerHTML = variantdiv_str;
+  // Safely destroy any previous ddSlick instance
+  if ($ && $.fn && $.fn.ddslick && $("#variant_select").length) {
+    try { $("#variant_select").ddslick("destroy"); } catch(e) {}
+  }
 
-	$("#variant_select").ddslick({
-		width: "100%",
-		onSelected: function () {
-			gene_structure_radio_on_change();
-		},
-	});
+  // Rebuild container
+  const slot = fltRow.childNodes[1];
+  slot.innerHTML = '<div id="variants_div"></div>';
+
+  // Initialize ddSlick if the select is already present (it may be appended by variants_radio_options)
+  if ($("#variant_select").length) {
+     $("#variant_select").ddslick({
+		   width: "100%",
+		   onSelected: () => gene_structure_radio_on_change(),
+		 });
+		 // ensure an initial selection exists and values propagate
+		 variant_selected = 0;
+		 variantPosition = 0;
+		 gene_structure_radio_on_change();
+  }
 }
+
 
 /**
  * Change the text within moreDetails
@@ -2373,30 +2456,16 @@ function change_rpkm_colour_scale(colouring_mode) {
 	}
 }
 
+
 function locus_validation() {
-	const loc = document.getElementById("locus").value;
-	if (
-		loc.length == 9 &&
-		(loc[0] == "A" || loc[0] == "a") &&
-		(loc[1] == "T" || loc[1] == "t") &&
-		((loc[2] >= 1 && loc[2] <= 5) || loc[2] == "C" || loc[2] == "M" || loc[2] == "c" || loc[2] == "m") &&
-		(loc[3] == "G" || loc[3] == "g") &&
-		loc[4] >= 0 &&
-		loc[4] <= 9 &&
-		loc[5] >= 0 &&
-		loc[5] <= 9 &&
-		loc[6] >= 0 &&
-		loc[6] <= 9 &&
-		loc[7] >= 0 &&
-		loc[7] <= 9 &&
-		loc[8] >= 0 &&
-		loc[8] <= 9
-	) {
-		$("#locus_button").removeAttr("disabled");
-	} else {
-		$("#locus_button").prop("disabled", true);
-	}
+  const loc = document.getElementById("locus").value.trim();
+  if (verifyLoci(loc)) {
+    $("#locus_button").removeAttr("disabled");
+  } else {
+    $("#locus_button").prop("disabled", true);
+  }
 }
+
 
 function yscale_validation() {
 	const yscale = document.getElementById("yscale_input").value;
@@ -3196,54 +3265,72 @@ let publicData = true;
  * @return {Boolean} forceFalse - Force a the publicData boolean to be false or have it be decided by design
  */
 function changePublicData(forceFalse = false) {
+
 	if (forceFalse || uploadingData) {
 		publicData = false;
 	} else if (
+		document.getElementById("xmlDatabase").selectedIndex == 0 ||
 		document.getElementById("xmlDatabase").selectedIndex == 1 ||
-		document.getElementById("xmlDatabase").selectedIndex == 2
+		document.getElementById("xmlDatabase").selectedIndex == 2 ||
+		document.getElementById("xmlDatabase").selectedIndex == 3 ||
+		document.getElementById("xmlDatabase").selectedIndex == 4
 	) {
 		publicData = true;
 	} else {
 		publicData = false;
 	}
+
+	// Whenever a new option is chosen, update the XML path (`base_src`)  
+  // and recount how many <file> elements (BAM tracks) the XML holds.   
+  const sel = document.getElementById("xmlDatabase").value;   // e.g. "taslan"
+  if (dataset_dictionary[sel]) {           // only when the entry exists
+      base_src = dataset_dictionary[sel];  // point to the right XML
+      count_bam_num();                     // refresh the progress bar
+  }
 }
 
-let isPrecache = true;
 /**
  * Determines if dataset should load a preCached data or new set of information
  */
+let isPrecache = false; 
+
 function checkPreload() {
-	get_input_values();
+  get_input_values();
 
-	if (verifyLoci(locus)) {
-		// Update progress bar and add loading screen
-		loadingScreen(false);
-		progress_percent = 0;
-		document.title = `eFP-Seq Browser: Loading 0% - ${locus}`;
-		document.getElementById("progress").title = "0%";
-		$("div#progress").width(progress_percent + "%");
+  if (verifyLoci(locus)) {
+    loadingScreen(false);
+    progress_percent = 0;
+    document.title = `eFP-Seq Browser: Loading 0% - ${locus}`;
+    document.getElementById("progress").title = "0%";
+    $("div#progress").width(progress_percent + "%");
 
-		for (const property in base_dataset_dictionary) {
-			if (base_src === base_dataset_dictionary[property]) {
-				publicData = true;
-				break;
-			} else {
-				publicData = false;
-			}
-		}
+    // public vs private (unchanged)
+    for (const property in base_dataset_dictionary) {
+      if (base_src === base_dataset_dictionary[property]) { publicData = true; break; }
+      else { publicData = false; }
+    }
 
-		// Check if public data or not
-		if (publicData && locus == "AT2G24270" && dumpMethod == "simple" && !callDumpOutputs) {
-			variants_radio_options(1);
-			isPrecache = true;
-		} else {
-			update_all_images(0);
-			isPrecache = false;
-		}
-	} else {
-		console.error(`The following locus is not valid: ${locus}`);
-	}
+    // Only allow Araport pre-cache when Araport is actually selected
+    const datasetEl  = document.getElementById('xmlDatabase');
+    const datasetVal = datasetEl?.value || '';
+    const isAraport11 =
+      datasetVal === 'Araport 11 RNA-seq data' ||
+      datasetVal.includes('araport11') ||
+      datasetVal.includes('bamdata_araport11.xml');
+
+    if (publicData && isAraport11 && locus === "AT2G24270" &&
+        dumpMethod === "simple" && !callDumpOutputs) {
+      variants_radio_options(1);
+      isPrecache = true;
+    } else {
+      isPrecache = false;
+      update_all_images(0);
+    }
+  } else {
+    console.error(`The following locus is not valid: ${locus}`);
+  }
 }
+
 
 /**
  * Verify that the locus being called is valid
@@ -3258,8 +3345,11 @@ function verifyLoci(locusToVerify) {
 		/** Arabidopsis thaliana locus pattern */
 		const arabidopsisThalianaPattern = `^[A][T][MC0-9][G][0-9]{5}[.][0-9]{1,2}$|^[A][T][MC0-9][G][0-9]{5}$`;
 
-		/** Reg Exp for the locus pattern */
-		const regexPattern = new RegExp(arabidopsisThalianaPattern, "i");
+		// allow Taslan IDs gene_######
+		const taslanPattern = `^gene_[0-9]{1,9}$`;           
+		const regexPattern = new RegExp(
+  		`${arabidopsisThalianaPattern}|${taslanPattern}`, "i"
+		);
 
 		// If match, then return true, else return false
 		return locusToVerify.trim().match(regexPattern);
@@ -3277,13 +3367,17 @@ let parse_output;
  */
 function getGFF(locusID) {
 	GFF_List = [];
+
+	if (!locusID.toUpperCase().startsWith("AT")) {
+     addGFF();                      // nothing to fetch for Taslan
+     return;
+  }
+
+
 	$.ajax({
-		url: `https://bar.utoronto.ca/webservices/bar_araport/gene_structure_by_locus.php?locus=${locusID}`,
+		url: `${geneApiFor(locusID)}?locus=${locusID}`,
 		dataType: "json",
 		crossDomain: true,
-		headers: {
-			"Access-Control-Allow-Origin": "*",
-		},
 		failure: function () {
 			console.log("Getting GFFs (getGFF) information failed to retrieve locus information from Araport11");
 		},
@@ -4064,26 +4158,27 @@ function tableCheckbox(whatID, disableAll = false) {
 				"</td>";
 
 			// Append the appropriate SVG with place holder sorting number in front of it .. all in one <td>
+			let svgName = sraDict[whatSRA]["svg"] || "cgi-bin/img/blank.svg"; // Fallback to blank.svg
 			append_str +=
-				'<td tag="svg_name" style="width:  75px;">' +
-				'<div id="' +
-				whatSRA +
-				"_svg" +
-				i +
-				'" name="' +
-				sraDict[whatSRA]["svg"].substr(4).replace(".", "_") +
-				'_tissue" tag=' +
-				sraDict[whatSRA]["svg_part"] +
-				'_subtissue" width="75" height="75" style="width: 75px; height: 75px; max-width: 75px; max-height: 75px;">' +
-				document.getElementById(sraDict[whatSRA]["svg"].substr(4).replace(".svg", "_svg")).innerHTML +
-				"</div>" +
-				'<div class="mdl-tooltip" for="' +
-				whatSRA +
-				"_svg" +
-				i +
-				'">' +
-				sraDict[whatSRA]["svg"].substring(4).replace(".svg", "") +
-				"</div></td>\n";
+			  '<td tag="svg_name" style="width:  75px;">' +
+			  '<div id="' +
+			  whatSRA +
+			  '_svg' +
+			  i +
+			  '" name="' +
+			  (svgName||"").split("/").pop().replace(/^ath-/, "").replace(".","_") +
+			  '_tissue" tag="' +
+			  (sraDict[whatSRA]["svg_part"] || "generic") +
+			  '_subtissue" width="75" height="75" style="width: 75px; height: 75px; max-width: 75px; max-height: 75px;">' +
+			  (document.getElementById((svgName||"").split("/").pop().replace(/^ath-/,"").replace(".svg","_svg"))?.innerHTML || "") +
+			  "</div>" +
+			  '<div class="mdl-tooltip" for="' +
+			  whatSRA +
+			  '_svg' +
+			  i +
+			  '">' +
+			  (svgName||"").split("/").pop().replace(/^ath-/,"").replace(".svg","") +
+			  "</div></td>\n";
 
 			// Append abs/rel RPKM
 			append_str +=
@@ -4353,8 +4448,8 @@ $(window).resize(function () {
  */
 function init() {
 	// Prevent Microsoft Edge from autofilling causing errors
-	document.getElementById("locus").value = "AT2G24270";
-	document.getElementById("xmlDatabase").value = "Araport 11 RNA-seq data";
+	document.getElementById("locus").value = "gene_1220";
+	document.getElementById("xmlDatabase").value = "Tasmannia lanceolata RNA-seq";
 
 	// On load, validate input
 	locus_validation();
@@ -4366,6 +4461,14 @@ function init() {
 	adjustFooterSize();
 	displayVersionNumber();
 	adjustTableOptionsDropdownSize();
+
+	M.AutoInit = function() {}; // Override
+	M.FormSelect.init = function() {}; // Prevent FormSelect init
+
+	// Also disable all select auto-init
+	document.querySelectorAll('select').forEach(select => {
+	  select.classList.add('no-autoinit');
+	}); 
 
 	// Cookies
 	setUpCookies();
@@ -4392,28 +4495,31 @@ function init() {
 	}
 	getGFF(locus);
 
-	$("#locus").autocomplete({
-		source: function (request, response) {
-			const last = request.term.split(/,\s*/).pop();
-			$.ajax({
-				type: "GET",
-				url:
-					"https://bar.utoronto.ca/webservices/eFP-Seq_Browser/idautocomplete.cgi?species=Arabidopsis_thaliana&term=" +
-					last,
-				dataType: "json",
-			}).done(function (data) {
-				if (data && data.length >= 7) {
-					response(data.slice(0, 7));
-				} else {
-					response(data);
-				}
-			});
-		},
-		close: function (e, ui) {
-			correctAGIIDInput();
-		},
-	});
-
+	if (locus.toUpperCase().startsWith("AT")) {
+		$("#locus").autocomplete({
+			source: function (request, response) {
+			  const last = request.term.split(/,\s*/).pop();
+			  if (!last.toUpperCase().startsWith("AT")) { 
+			    response([]); 
+			    return; 
+			  }
+			  $.ajax({
+			    type: "GET",
+			    url: "https://bar.utoronto.ca/webservices/eFP-Seq_Browser/idautocomplete.cgi?species=Arabidopsis_thaliana&term=" + last,
+			    dataType: "json",
+			  }).done(function (data) {
+			    if (data && data.length >= 7) {
+			      response(data.slice(0, 7));
+			    } else {
+			      response(data);
+			    }
+			  });
+			},
+			close: function (e, ui) {
+				correctAGIIDInput();
+			},
+		});
+  }
 	// Delay and resize the iFrame for submission page
 	const subiFrame = document.getElementById("submissioniframe");
 	if (subiFrame) {

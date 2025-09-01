@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg
+   width="200mm"
+   height="200mm"
+   viewBox="0 0 200 200"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.2 (ebf0e940, 2025-05-08)"
+   sodipodi:docname="leave.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#999999"
+     borderopacity="1"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="0.82992142"
+     inkscape:cx="504.26461"
+     inkscape:cy="386.18114"
+     inkscape:window-width="1440"
+     inkscape:window-height="900"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <path
+       style="fill:#454545;fill-opacity:0.459459;stroke-width:0.264583"
+       d="m 70.817739,137.70116 3.93432,2.29502 11.802956,-14.75369 c 0,0 -6.229336,-1.31144 -5.573617,-2.95074 0.65572,-1.6393 -0.327861,-0.65572 -0.327861,-0.65572 z"
+       id="path1" />
+    <path
+       style="fill:#D9D9D9;stroke:none;"
+       d="m 79.669959,120.65245 c 0,0 -0.327859,-33.769574 9.507937,-45.57253 9.180076,-11.802957 31.146694,-39.343189 42.293924,-35.408872 11.14724,3.934319 -3.93432,50.162568 -3.93432,50.162568 0,0 -19.01587,37.048174 -41.310343,35.408874 -22.294474,-1.6393 -0.327861,-0.98358 0,-0.98358 z"
+       id="generic" />
+    <path
+       style="fill:#454545;fill-opacity:0.459459;stroke-width:0.264583"
+       d="m 79.669959,119.99673 1.311439,2.62288 1.6393,1.63929 3.278598,0.98359 z"
+       id="path3" />
+    <path
+       style="fill:#454545;fill-opacity:0.459459;stroke-width:0.264583"
+       d="m 79.342098,119.66887 c 0,0 27.540232,-22.622337 23.278052,-25.573076 -4.262178,-2.950739 0,0.327861 0,0.327861 0,0 -12.786534,24.589495 -16.065135,31.146695 -3.278597,6.55719 0,-0.98358 0,-0.98358 z"
+       id="path4" />
+    <path
+       style="fill:none;fill-opacity:0.459459;stroke-width:0.264583"
+       d="m 80.663988,127.07341 4.834316,-8.2874 0.414369,0.13812 -5.386808,9.25426 z"
+       id="path6" />
+  </g>
+</svg>

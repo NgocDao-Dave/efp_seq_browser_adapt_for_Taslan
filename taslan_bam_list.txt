@@ -1,0 +1,12 @@
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/FF_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/GS_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/MB_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/MF_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/ML_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/MS_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/OB_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/OL_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/OS_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/RL_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/RT_final_Aligned.sortedByCoord.out.bam
+/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/YL_final_Aligned.sortedByCoord.out.bam

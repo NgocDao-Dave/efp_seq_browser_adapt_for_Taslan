@@ -3,11 +3,24 @@ import base64
 import cgi
 import json
 import urllib.request
+import os, sys
 from PIL import Image, ImageDraw
 
-print('Access-Control-Allow-Origin: *')
-print('Content-Type: application/json\n')  # HTML is following
+def send_cors():
+    print("Access-Control-Allow-Origin: *")
+    print("Access-Control-Allow-Methods: GET, OPTIONS")
+    print("Access-Control-Allow-Headers: *")
 
+if os.environ.get("REQUEST_METHOD") == "OPTIONS":
+    print("Status: 204 No Content")
+    send_cors()
+    print()          # blank line ends the header section
+    sys.exit()
+
+print("Content-Type: application/json")
+send_cors()
+print() 
+ 
 # ----- CONSTANTS -----
 EXON_IMG_WIDTH = 450
 EXON_IMG_HEIGHT = 8

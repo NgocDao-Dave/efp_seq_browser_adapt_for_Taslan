@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files xmltitle="Tasmannia lanceolata RNA-seq" author="Adaptive Evolution Lab, Melbourne University" contact="alexandre.fournier@unimelb.edu.au">
+  <file info="Female flower" record_number="FF_final_Aligned" foreground="0xd73027" hex_colour="0xd73027" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/FF_final_Aligned.sortedByCoord.out.bam" filename="FF_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="354684679" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="female_flower.svg" species="Tasmannia lanceolata" description="Female flower" url="">
+    <controls><bam_exp>FF_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>FF_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Male flower" record_number="MF_final_Aligned" foreground="0xf46d43" hex_colour="0xf46d43" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/MF_final_Aligned.sortedByCoord.out.bam" filename="MF_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="348051970" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="male_flower.svg" species="Tasmannia lanceolata" description="Male flower" url="">
+    <controls><bam_exp>MF_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>MF_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Green seed" record_number="GS_final_Aligned" foreground="0x1a9850" hex_colour="0x1a9850" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/GS_final_Aligned.sortedByCoord.out.bam" filename="GS_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="259778515" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="seed.svg" species="Tasmannia lanceolata" description="Green seed" url="">
+    <controls><bam_exp>GS_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>GS_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Mature seed" record_number="MS_final_Aligned" foreground="0x3288bd" hex_colour="0x3288bd" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/MS_final_Aligned.sortedByCoord.out.bam" filename="MS_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="342020386" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="seed.svg" species="Tasmannia lanceolata" description="Mature seed" url="">
+    <controls><bam_exp>MS_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>MS_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Old seed" record_number="OS_final_Aligned" foreground="0x5ab4ac" hex_colour="0x5ab4ac" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/OS_final_Aligned.sortedByCoord.out.bam" filename="OS_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="551585923" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="seed.svg" species="Tasmannia lanceolata" description="Old seed" url="">
+    <controls><bam_exp>OS_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>OS_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Mature berry" record_number="MB_final_Aligned" foreground="0x2b83ba" hex_colour="0x2b83ba" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/MB_final_Aligned.sortedByCoord.out.bam" filename="MB_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="98155643" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="berry.svg" species="Tasmannia lanceolata" description="Mature berry" url="">
+    <controls><bam_exp>MB_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>MB_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Old berry" record_number="OB_final_Aligned" foreground="0xe08214" hex_colour="0xe08214" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/OB_final_Aligned.sortedByCoord.out.bam" filename="OB_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="260335841" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="berry.svg" species="Tasmannia lanceolata" description="Old berry" url="">
+    <controls><bam_exp>OB_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>OB_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Mature leaf" record_number="ML_final_Aligned" foreground="0x66bd63" hex_colour="0x66bd63" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/ML_final_Aligned.sortedByCoord.out.bam" filename="ML_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="335440761" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="leafTaslan.svg" species="Tasmannia lanceolata" description="Mature leaf" url="">
+    <controls><bam_exp>ML_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>ML_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Red leaf" record_number="RL_final_Aligned" foreground="0xb2182b" hex_colour="0xb2182b" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/RL_final_Aligned.sortedByCoord.out.bam" filename="RL_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="307510952" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="leafTaslan.svg" species="Tasmannia lanceolata" description="Red leaf" url="">
+    <controls><bam_exp>RL_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>RL_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Yellow leaf" record_number="YL_final_Aligned" foreground="0xfee08b" hex_colour="0xfee08b" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/YL_final_Aligned.sortedByCoord.out.bam" filename="YL_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="381552409" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="leafTaslan.svg" species="Tasmannia lanceolata" description="Yellow leaf" url="">
+    <controls><bam_exp>YL_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>YL_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Old leaf" record_number="OL_final_Aligned" foreground="0xa6d96a" hex_colour="0xa6d96a" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/OL_final_Aligned.sortedByCoord.out.bam" filename="OL_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="332136984" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="leafTaslan.svg" species="Tasmannia lanceolata" description="Old leaf" url="">
+    <controls><bam_exp>OL_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>OL_final_Aligned</bam_exp></groupwith>
+  </file>
+  <file info="Root" record_number="RT_final_Aligned" foreground="0x8c510a" hex_colour="0x8c510a" bam_type="Local" name="/home/student.unimelb.edu.au/nqdao/Taslan/RNA-seq-align/RT_final_Aligned.sortedByCoord.out.bam" filename="RT_final_Aligned.sortedByCoord.out.bam" total_reads_mapped="105320543" read_map_method="STAR two-pass" publication_link="" svg_subunit="generic" svgname="root.svg" species="Tasmannia lanceolata" description="Root" url="">
+    <controls><bam_exp>RT_final_Aligned</bam_exp></controls>
+    <groupwith><bam_exp>RT_final_Aligned</bam_exp></groupwith>
+  </file>
+</files>
+
